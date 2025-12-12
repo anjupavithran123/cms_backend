@@ -1,25 +1,71 @@
-const express = require("express");
+// backend/routes/project.js
+import express from "express";
+import { supabase } from "../config/supabase.js";
+
 const router = express.Router();
-const Project = require("../models/Project");
 
+// GET all projects
 router.get("/", async (req, res) => {
-  res.json(await Project.find());
+  try {
+    const { data, error } = await supabase.from("projects").select("*");
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+// GET single project by id
+router.get("/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    const { data, error } = await supabase.from("projects").select("*").eq("id", id).single();
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// CREATE a new project
 router.post("/", async (req, res) => {
-  const project = new Project(req.body);
-  await project.save();
-  res.json(project);
+  const { title, description, link } = req.body;
+  if (!title) return res.status(400).json({ error: "Title is required" });
+
+  try {
+    const { data, error } = await supabase.from("projects").insert([{ title, description, link }]);
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+// UPDATE a project
 router.put("/:id", async (req, res) => {
-  const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true });
-  res.json(project);
+  const { id } = req.params;
+  const { title, description, link } = req.body;
+
+  try {
+    const { data, error } = await supabase.from("projects").update({ title, description, link }).eq("id", id);
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+// DELETE a project
 router.delete("/:id", async (req, res) => {
-  await Project.findByIdAndDelete(req.params.id);
-  res.json({ message: "Deleted" });
+  const { id } = req.params;
+
+  try {
+    const { data, error } = await supabase.from("projects").delete().eq("id", id);
+    if (error) throw error;
+    res.json({ message: "Project deleted", data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-module.exports = router;
+export default router;
